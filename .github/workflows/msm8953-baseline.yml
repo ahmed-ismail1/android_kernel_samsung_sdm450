@@ -31,6 +31,7 @@ jobs:
             bison \
             build-essential \
             clang-12 \
+            cpio \
             device-tree-compiler \
             flex \
             gcc-aarch64-linux-gnu \
