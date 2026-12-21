@@ -1,4 +1,4 @@
-name: MSM8953 / SDM450 kernel baseline
+name: A11 / MSM8953 4.19 kernel baseline
 
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build perf defconfig, Image.gz, and Qualcomm DTBs
+    name: Build MSM8953 perf defconfig and Image.gz
     runs-on: ubuntu-22.04
     timeout-minutes: 60
 
@@ -52,7 +52,7 @@ jobs:
           KBUILD_BUILD_HOST: ubuntu-22.04
         run: make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" vendor/msm8953-perf_defconfig
 
-      - name: Build kernel image and Qualcomm device trees
+      - name: Build kernel image
         env:
           ARCH: arm64
           CROSS_COMPILE: aarch64-linux-gnu-
@@ -61,7 +61,7 @@ jobs:
           KBUILD_BUILD_HOST: ubuntu-22.04
         run: |
           set -o pipefail
-          make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" -j"$(nproc)" Image.gz dtbs 2>&1 | tee out/kernel-build.log
+          make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" -j"$(nproc)" Image.gz 2>&1 | tee out/kernel-build.log
 
       - name: Upload kernel build log on failure
         if: failure()
@@ -76,22 +76,18 @@ jobs:
         run: |
           set -eu
           test -s out/arch/arm64/boot/Image.gz
-          mkdir -p artifacts/dtbs
           cp out/arch/arm64/boot/Image.gz artifacts/
           cp out/.config artifacts/kernel.config
-          find out/arch/arm64/boot/dts/vendor/qcom -maxdepth 1 -type f -name '*.dtb' -exec cp {} artifacts/dtbs/ \;
-          test -n "$(find artifacts/dtbs -type f -name '*.dtb' -print -quit)"
           {
             echo "Kernel repository: $GITHUB_REPOSITORY"
             echo "Kernel revision: $(git rev-parse HEAD)"
             echo "Defconfig: vendor/msm8953-perf_defconfig"
             echo "Compiler: $(clang --version | head -n 1)"
-            echo "Image: Image.gz (baseline only; not an A02Q boot image)"
-            echo "DTBs: generic Qualcomm MSM8953/SDM450 device trees"
+            echo "Image: Image.gz (generic baseline only; not an A11 boot image)"
           } > artifacts/BUILD-INFO.txt
           find artifacts -type f -print0 | sort -z | xargs -0 sha256sum > artifacts/SHA256SUMS
 
-      - name: Upload kernel and DTB artifacts
+      - name: Upload kernel artifacts
         uses: actions/upload-artifact@v4
         with:
           name: msm8953-sdm450-baseline-${{ github.sha }}
