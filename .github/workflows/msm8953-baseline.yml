@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - lineage-20-4.19-port
   workflow_dispatch:
 
 permissions:
