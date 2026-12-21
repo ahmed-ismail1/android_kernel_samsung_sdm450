@@ -5,7 +5,7 @@ verified on physical hardware or from a matching, model-specific boot image.
 
 ## Inputs to confirm
 
-- Exact model: SM-A115F or another regional variant
+- Exact model: SM-A115F
 - Android boot partition layout
 - Stock 4.9 kernel DTS/DTBO
 - Stock boot arguments

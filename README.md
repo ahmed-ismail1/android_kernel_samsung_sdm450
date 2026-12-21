@@ -9,7 +9,7 @@ The generic MSM8953/SDM450 kernel image is buildable. This branch is **not**
 bootable on a phone yet because verified A11Q/A02Q board DTS/DTBO data,
 device-specific drivers, and a device defconfig still need to be ported.
 
-Primary target: Samsung Galaxy A11 / SM-A115 series.
+Primary target: Samsung Galaxy A11 / SM-A115F (`a11q`).
 
 ## Verified baseline
 
