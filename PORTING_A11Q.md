@@ -13,8 +13,10 @@ verified on physical hardware or from a matching, model-specific boot image.
 
 ## Build gates
 
-- [ ] Generic MSM8953/SDM450 `Image.gz` builds in clean CI
-- [ ] A11Q-specific defconfig resolves cleanly
+- [x] Translate the 4.9 A11 defconfig through 4.19 Kconfig
+- [x] Build generic MSM8953/SDM450 `Image.gz` locally
+- [x] A11-derived baseline defconfig resolves cleanly
+- [ ] Build `Image.gz` with the A11-derived baseline defconfig
 - [ ] A11Q DTS/DTBO compiles without unresolved aliases
 - [ ] Recovery boots and exposes storage
 - [ ] Android boot reaches the launcher
@@ -24,3 +26,8 @@ verified on physical hardware or from a matching, model-specific boot image.
 - [ ] Charging and thermal management are stable
 - [ ] Storage, camera, USB, and sensors work
 - [ ] Clean reboot and 24-hour stability test pass
+
+The merged defconfig deliberately does not claim board support yet:
+`CONFIG_ARCH_ZQL1871` and the Samsung DT integration are absent from the
+current 4.19 base. The next code port is the board Kconfig/DTS/DTBO layer,
+followed by any Samsung driver changes needed to compile and boot.

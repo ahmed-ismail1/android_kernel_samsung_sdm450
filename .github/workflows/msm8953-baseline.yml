@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build MSM8953 perf defconfig and Image.gz
+    name: Build A11-derived MSM8953 defconfig and Image.gz
     runs-on: ubuntu-22.04
     timeout-minutes: 60
 
@@ -40,18 +40,19 @@ jobs:
             libssl-dev \
             lld-12 \
             llvm-12 \
+            openssl \
             python3 \
             rsync
           echo "/usr/lib/llvm-12/bin" >> "$GITHUB_PATH"
 
-      - name: Configure MSM8953 / SDM450 baseline
+      - name: Configure A11-derived MSM8953 / SDM450 baseline
         env:
           ARCH: arm64
           CROSS_COMPILE: aarch64-linux-gnu-
           LLVM: "1"
           KBUILD_BUILD_USER: github-actions
           KBUILD_BUILD_HOST: ubuntu-22.04
-        run: make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" vendor/msm8953-perf_defconfig
+        run: make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" vendor/a11q_sdm450_4.19_baseline_defconfig
 
       - name: Build kernel image
         env:
@@ -63,6 +64,10 @@ jobs:
         run: |
           set -o pipefail
           make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" -j"$(nproc)" Image.gz 2>&1 | tee out/kernel-build.log
+          grep -qx 'CONFIG_COMPAT=y' out/.config
+          grep -qx 'CONFIG_ANDROID_BINDER_IPC=y' out/.config
+          grep -qx 'CONFIG_SECURITY_SELINUX=y' out/.config
+          grep -qx 'CONFIG_DM_VERITY=y' out/.config
 
       - name: Upload kernel build log on failure
         if: failure()
@@ -77,12 +82,13 @@ jobs:
         run: |
           set -eu
           test -s out/arch/arm64/boot/Image.gz
+          mkdir -p artifacts
           cp out/arch/arm64/boot/Image.gz artifacts/
           cp out/.config artifacts/kernel.config
           {
             echo "Kernel repository: $GITHUB_REPOSITORY"
             echo "Kernel revision: $(git rev-parse HEAD)"
-            echo "Defconfig: vendor/msm8953-perf_defconfig"
+            echo "Defconfig: vendor/a11q_sdm450_4.19_baseline_defconfig"
             echo "Compiler: $(clang --version | head -n 1)"
             echo "Image: Image.gz (generic baseline only; not an A11 boot image)"
           } > artifacts/BUILD-INFO.txt
