@@ -69,6 +69,29 @@ jobs:
           grep -qx 'CONFIG_SECURITY_SELINUX=y' out/.config
           grep -qx 'CONFIG_DM_VERITY=y' out/.config
 
+      - name: Build A11 base DTBs and HS70 overlays
+        env:
+          ARCH: arm64
+          CROSS_COMPILE: aarch64-linux-gnu-
+          LLVM: "1"
+          KBUILD_BUILD_USER: github-actions
+          KBUILD_BUILD_HOST: ubuntu-22.04
+        run: |
+          make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" \
+            vendor/qcom/sdm450.dtb \
+            vendor/qcom/sdm450-pmi632.dtb \
+            vendor/qcom/msm8953.dtb \
+            vendor/qcom/samsung-sdm450-qrd-r00-default-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r01-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r02-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r03-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r04-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r05-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r06-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r07-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r08-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r09-overlay.dtbo
+
       - name: Upload kernel build log on failure
         if: failure()
         uses: actions/upload-artifact@v4

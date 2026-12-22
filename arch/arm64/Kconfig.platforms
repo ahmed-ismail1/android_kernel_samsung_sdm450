@@ -289,6 +289,13 @@ config ARCH_SDM450
 	  This enables support for the sdm450 chipset. If you do not
 	  wish to build a kernel that runs on this chipset, say 'N' here.
 
+config ARCH_ZQL1871
+	bool "Samsung Galaxy A11 / HS70 board support"
+	depends on ARCH_SDM450
+	help
+	  Select this for Samsung HS70 devices based on the Qualcomm SDM450,
+	  including the Galaxy A11 (SM-A115F).
+
 config ARCH_ROCKCHIP
 	bool "Rockchip Platforms"
 	select ARCH_HAS_RESET_CONTROLLER
