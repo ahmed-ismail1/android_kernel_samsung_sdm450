@@ -1,0 +1,10 @@
+Linux 4.19 experimental AnyKernel package for Samsung Galaxy A11 (SM-A115F)
+and Samsung Galaxy M11 (SM-M115F).
+
+This build uses the A11-derived kernel configuration. M11 support and booting
+on either phone have not been verified. This package is provided for testing,
+not as a stable release. Keep a backup of the stock boot image and make sure
+you can restore it before installing.
+
+The installer replaces the kernel in the boot image and preserves its ramdisk
+and device tree. It does not install the separately built DTBs or DTBOs.

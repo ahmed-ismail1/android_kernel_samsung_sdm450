@@ -1,0 +1,144 @@
+name: Samsung M11/A11 Linux 4.19 AnyKernel
+
+on:
+  push:
+    branches:
+      - main
+      - lineage-20-4.19-port
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: samsung-m11-a11-kernel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build experimental M11/A11 AnyKernel ZIP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Check out kernel
+        uses: actions/checkout@v4
+
+      - name: Check out pinned AnyKernel3 installer
+        uses: actions/checkout@v4
+        with:
+          repository: osm0sis/AnyKernel3
+          ref: 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
+          path: AnyKernel3
+          persist-credentials: false
+
+      - name: Install build dependencies and latest runner Clang
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            bc \
+            bison \
+            build-essential \
+            clang \
+            cpio \
+            device-tree-compiler \
+            flex \
+            gcc-aarch64-linux-gnu \
+            libelf-dev \
+            libssl-dev \
+            lld \
+            llvm \
+            openssl \
+            python3 \
+            rsync \
+            unzip \
+            zip
+          clang --version
+
+      - name: Configure A11-derived Linux 4.19 kernel
+        env:
+          ARCH: arm64
+          CROSS_COMPILE: aarch64-linux-gnu-
+          LLVM: "1"
+          KBUILD_BUILD_USER: github-actions
+          KBUILD_BUILD_HOST: ubuntu-24.04
+        run: |
+          make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" \
+            vendor/a11q_sdm450_4.19_baseline_defconfig
+
+      - name: Build kernel and Samsung HS70 device trees
+        env:
+          ARCH: arm64
+          CROSS_COMPILE: aarch64-linux-gnu-
+          LLVM: "1"
+          KBUILD_BUILD_USER: github-actions
+          KBUILD_BUILD_HOST: ubuntu-24.04
+        run: |
+          set -o pipefail
+          make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" \
+            -j"$(nproc)" Image.gz 2>&1 | tee out/kernel-build.log
+          make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" \
+            vendor/qcom/sdm450.dtb \
+            vendor/qcom/sdm450-pmi632.dtb \
+            vendor/qcom/msm8953.dtb \
+            vendor/qcom/samsung-sdm450-qrd-r00-default-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r01-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r02-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r03-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r04-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r05-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r06-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r07-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r08-overlay.dtbo \
+            vendor/qcom/samsung-sdm450-qrd-r09-overlay.dtbo
+          grep -qx 'CONFIG_ARCH_ZQL1871=y' out/.config
+          grep -qx 'CONFIG_BUILD_ARM64_DT_OVERLAY=y' out/.config
+          grep -qx 'CONFIG_COMPAT=y' out/.config
+          grep -qx 'CONFIG_ANDROID_BINDER_IPC=y' out/.config
+          grep -qx 'CONFIG_SECURITY_SELINUX=y' out/.config
+          grep -qx 'CONFIG_DM_VERITY=y' out/.config
+
+      - name: Package AnyKernel3 ZIP
+        run: |
+          set -eu
+          test -s out/arch/arm64/boot/Image.gz
+          package_dir="$RUNNER_TEMP/anykernel-package"
+          artifact_dir="$RUNNER_TEMP/artifacts"
+          mkdir -p "$package_dir" "$artifact_dir"
+          rsync -a --exclude='.git/' AnyKernel3/ "$package_dir/"
+          cp anykernel/anykernel.sh "$package_dir/anykernel.sh"
+          cp out/arch/arm64/boot/Image.gz "$package_dir/Image.gz"
+          cp anykernel/INSTALL-NOTES.txt "$package_dir/INSTALL-NOTES.txt"
+          {
+            echo "Kernel: Linux $(make -s O=out ARCH=arm64 kernelversion)"
+            echo "Target: Samsung Galaxy A11 / SM-A115F (a11q)"
+            echo "Additional device label: Samsung Galaxy M11 / SM-M115F"
+            echo "M11 runtime compatibility: not verified"
+            echo "Kernel revision: $(git rev-parse HEAD)"
+            echo "Compiler: $(clang --version | head -n 1)"
+            echo "Image: Image.gz; the installer preserves the device boot image ramdisk and DTB"
+            echo "Status: experimental; not validated on physical hardware"
+          } > "$package_dir/BUILD-INFO.txt"
+          zip_name="Samsung-M11-A11-Linux-4.19-AnyKernel-${GITHUB_SHA::12}.zip"
+          (cd "$package_dir" && zip -qr "$artifact_dir/$zip_name" .)
+          unzip -t "$artifact_dir/$zip_name"
+          cp out/.config "$artifact_dir/kernel.config"
+          cp "$package_dir/BUILD-INFO.txt" "$artifact_dir/BUILD-INFO.txt"
+          (cd "$artifact_dir" && sha256sum "$zip_name" kernel.config BUILD-INFO.txt > SHA256SUMS)
+
+      - name: Upload kernel build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: samsung-m11-a11-build-log-${{ github.sha }}
+          path: out/kernel-build.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload AnyKernel ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Samsung-M11-A11-Linux-4.19-AnyKernel-${{ github.sha }}
+          path: ${{ runner.temp }}/artifacts/
+          if-no-files-found: error
+          retention-days: 14
